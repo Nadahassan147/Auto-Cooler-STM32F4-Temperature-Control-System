@@ -10,6 +10,7 @@
 #include "../drivers/Pwm/Pwm.h"
 #include "../drivers/Rcc/Rcc.h"
 #include "../drivers/Timer/Timer.h"
+#include "../drivers/AppSm/AppSm.h"   
 
 static volatile uint16 gAdcSample = 0U;
 static volatile uint8 gNewSampleReady = 0U;
@@ -40,6 +41,8 @@ static void App_ConfigPins(void)
     Gpio_Init(GPIO_B, 10U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D5 */
     Gpio_Init(GPIO_B, 12U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D6 */
     Gpio_Init(GPIO_B, 13U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D7 */
+
+    Gpio_Init(GPIO_B, 5U, GPIO_OUTPUT, GPIO_PUSH_PULL); 
 }
 
 static uint16 App_ConvertAdcToTempCentiC(uint16 adc)
@@ -73,17 +76,11 @@ static void App_OnAdcSample(uint16 sample)
 }
 
 
-int main(void) {
-
-    uint16 tempCentiC;
-    uint8 fanDuty;
-    char line1[17];
-    char line2[17];
-
+int main(void)
+{
     App_EnablePeripherals();
     App_ConfigPins();
 
-    /* TIM3 PWM frequency = 16MHz / ((15+1)*(49+1)) = 20kHz */
     Pwm_Init(TIMER3, PWM_CHANNEL_1, 15U, 49U);
     Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
     Pwm_Start(TIMER3, PWM_CHANNEL_1);
@@ -97,26 +94,16 @@ int main(void) {
     Adc_ReadSingleChannelAsync(App_OnAdcSample);
     Adc_StartConversion();
 
-    while(1) {
+    AppSm_Init();
+
+    while(1)
+    {
         if (gNewSampleReady != 0U)
         {
             gNewSampleReady = 0U;
-
-            tempCentiC = App_ConvertAdcToTempCentiC(gAdcSample);
-            fanDuty = App_MapTempToDuty(tempCentiC);
-
-            Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, fanDuty);
-
-            (void)snprintf(line1, sizeof(line1), "Temp: %2u.%u%cC",
-                           (unsigned int)(tempCentiC / 100U),
-                           (unsigned int)((tempCentiC % 100U) / 10U),
-                           (char)0xDF);
-            (void)snprintf(line2, sizeof(line2), "Fan: %3u%%", (unsigned int)fanDuty);
-
-            Lcd1602_WriteLine(0U, line1);
-            Lcd1602_WriteLine(1U, line2);
+            uint16 tempCentiC = App_ConvertAdcToTempCentiC(gAdcSample);
+            AppSm_Process(tempCentiC);
         }
-
     }
 
     return 0;
