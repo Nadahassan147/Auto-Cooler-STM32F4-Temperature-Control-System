@@ -7,16 +7,14 @@
 #include "Gpio.h"
 #include "Gpio_Private.h"
 #include "Bit_Math.h"
-
-#define RCC_AHB1ENR (*(volatile uint32 *)0x40023830UL)
+#include "../Rcc/Rcc.h"
 
 uint32 addressMap[4] = {GPIOA_BASE_ADDR, GPIOB_BASE_ADDR, GPIOC_BASE_ADDR, GPIOD_BASE_ADDR};
 
 void Gpio_EnablePortClock(uint8 PortName)
 {
     uint8 addressIndex = PortName - GPIO_A;
-    RCC_AHB1ENR |= (1UL << addressIndex);
-    (void)RCC_AHB1ENR;
+    Rcc_EnableClock(RCC_BUS_AHB1, addressIndex);
 }
 
 void Gpio_Init(uint8 PortName, uint8 PinNumber, uint8 PinMode, uint8 DefaultState) {

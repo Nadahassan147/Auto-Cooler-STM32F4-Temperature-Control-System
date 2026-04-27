@@ -8,6 +8,7 @@
 #include "../drivers/Gpio/Gpio.h"
 #include "../drivers/Lcd1602/Lcd1602.h"
 #include "../drivers/Pwm/Pwm.h"
+#include "../drivers/Rcc/Rcc.h"
 #include "../drivers/Timer/Timer.h"
 
 static volatile uint16 gAdcSample = 0U;
@@ -18,10 +19,8 @@ static void App_EnablePeripherals(void)
     Gpio_EnablePortClock(GPIO_A);
     Gpio_EnablePortClock(GPIO_B);
 
-    /* RCC APB2ENR ADC1EN bit */
-    (*(volatile uint32 *)0x40023844UL) |= (1UL << 8U);
-    /* RCC APB1ENR TIM3EN bit */
-    (*(volatile uint32 *)0x40023840UL) |= (1UL << 1U);
+    Rcc_EnableClock(RCC_BUS_APB2, RCC_APB2_ADC1EN_BIT);
+    Rcc_EnableClock(RCC_BUS_APB1, RCC_APB1_TIM3EN_BIT);
 }
 
 static void App_ConfigPins(void)
