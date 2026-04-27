@@ -10,7 +10,7 @@
 #include "../drivers/Pwm/Pwm.h"
 #include "../drivers/Rcc/Rcc.h"
 #include "../drivers/Timer/Timer.h"
-#include "../drivers/AppSm/AppSm.h"   
+#include "../AppSm/AppSm.h"   
 
 static volatile uint16 gAdcSample = 0U;
 static volatile uint8 gNewSampleReady = 0U;
@@ -32,7 +32,7 @@ static void App_ConfigPins(void)
     /* PA6 -> TIM3_CH1 AF2 (fan PWM) */
     Gpio_Init(GPIO_A, 6U, GPIO_AF, GPIO_PUSH_PULL);
     Gpio_SetPinSpeed(GPIO_A, 6U, 0x03U);
-    Gpio_SetAltFunction(GPIO_A, 6U, 2U);
+    Gpio_SetAltFunction(GPIO_A, 6U, 2U);    // AF2 for TIM3_CH1 PIN6
 
     /* LCD pins on GPIOB */
     Gpio_Init(GPIO_B, 0U, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* RS */
@@ -45,27 +45,17 @@ static void App_ConfigPins(void)
     Gpio_Init(GPIO_B, 5U, GPIO_OUTPUT, GPIO_PUSH_PULL); 
 }
 
-static uint16 App_ConvertAdcToTempCentiC(uint16 adc)
+static uint16 App_ConvertAdcToTempC (uint16 adc)
 {
-    /* LM35: 10mV/degC, ADC ref 3.3V, 12-bit full-scale 4095 */
-    return (uint16)(((uint32)adc * 33000UL) / 4095UL);
+    /* LM35: 10mV/degC, ADC ref 3.3V, 12-bit full-scale 4096 */
+    return (uint16)(((uint32)adc * 3300UL) / 40960UL);
 }
 
-static uint8 App_MapTempToDuty(uint16 tempCentiC)
+static uint8 App_MapTempToDuty(uint16 tempC )          // increase fan duty (speed) in steps with temperature
 {
-    if (tempCentiC < 2500U)
-    {
-        return 0U;
-    }
-    if (tempCentiC < 3000U)
-    {
-        return 33U;
-    }
-    if (tempCentiC < 3500U)
-    {
-        return 66U;
-    }
-
+    if (tempC  < 25U)  { return 0U;   }
+    if (tempC  < 30U)  { return 33U;  }
+    if (tempC  < 35U)  { return 66U;  }
     return 100U;
 }
 
@@ -82,7 +72,7 @@ int main(void)
     App_ConfigPins();
 
     Pwm_Init(TIMER3, PWM_CHANNEL_1, 15U, 49U);
-    Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
+    Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);       // start with fan off
     Pwm_Start(TIMER3, PWM_CHANNEL_1);
 
     Lcd1602_Init();
@@ -101,8 +91,8 @@ int main(void)
         if (gNewSampleReady != 0U)
         {
             gNewSampleReady = 0U;
-            uint16 tempCentiC = App_ConvertAdcToTempCentiC(gAdcSample);
-            AppSm_Process(tempCentiC);
+            uint16 tempC  = App_ConvertAdcToTempC (gAdcSample);
+            AppSm_Process(tempC );
         }
     }
 

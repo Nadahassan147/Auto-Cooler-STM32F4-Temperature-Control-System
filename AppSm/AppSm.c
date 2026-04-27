@@ -21,23 +21,22 @@ static AppSm_State gCurrentState = APP_STATE_IDLE;
  *  Internal helpers
  * ────────────────────────────────────────── */
 
-static uint8 App_MapTempToDuty(uint16 tempCentiC)
+static uint8 App_MapTempToDuty(uint16 tempC )
 {
-    if (tempCentiC < 2500U) { return 0U;   }
-    if (tempCentiC < 3000U) { return 33U;  }
-    if (tempCentiC < 3500U) { return 66U;  }
+    if (tempC  < 2500U) { return 0U;   }
+    if (tempC  < 3000U) { return 33U;  }
+    if (tempC  < 3500U) { return 66U;  }
     return 100U;
 }
 
-static void App_UpdateDisplay(uint16 tempCentiC, uint8 duty, uint8 overheat)
+static void App_UpdateDisplay(uint16 tempC , uint8 duty, uint8 overheat)
 {
     char line1[17];
     char line2[17];
 
-    (void)snprintf(line1, sizeof(line1), "Temp: %2u.%u%cC",
-                   (unsigned int)(tempCentiC / 100U),
-                   (unsigned int)((tempCentiC % 100U) / 10U),
-                   (char)0xDF);
+    (void)snprintf(line1, sizeof(line1), "Temp: %2u%cC",
+                (unsigned int)tempC ,
+                (char)0xDF);
 
     if (overheat)
     {
@@ -52,10 +51,10 @@ static void App_UpdateDisplay(uint16 tempCentiC, uint8 duty, uint8 overheat)
     Lcd1602_WriteLine(1U, line2);
 }
 
-static AppSm_Event App_ClassifyTemp(uint16 tempCentiC)
+static AppSm_Event App_ClassifyTemp(uint16 tempC )
 {
-    if (tempCentiC >= 4000U) { return APP_EVT_TEMP_ABOVE_40; }
-    if (tempCentiC >= 2500U) { return APP_EVT_TEMP_25_TO_40; }
+    if (tempC  >= 40U) { return APP_EVT_TEMP_ABOVE_40; }
+    if (tempC  >= 25U) { return APP_EVT_TEMP_25_TO_40; }
     return APP_EVT_TEMP_BELOW_25;
 }
 
@@ -64,23 +63,23 @@ static AppSm_Event App_ClassifyTemp(uint16 tempCentiC)
  *  current state + current event)
  * ────────────────────────────────────────── */
 
-static AppSm_State App_HandleIdle(AppSm_Event evt, uint16 tempCentiC)
+static AppSm_State App_HandleIdle(AppSm_Event evt, uint16 tempC )
 {
     switch (evt)
     {
         case APP_EVT_TEMP_BELOW_25:
             /* Output: fan OFF, show temp */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
-            App_UpdateDisplay(tempCentiC, 0U, 0U);
+            App_UpdateDisplay(tempC , 0U, 0U);
             return APP_STATE_IDLE;          /* stay */
 
         case APP_EVT_TEMP_25_TO_40:
         case APP_EVT_TEMP_ABOVE_40:
         {
             /* Output: start fan, show temp+duty */
-            uint8 duty = App_MapTempToDuty(tempCentiC);
+            uint8 duty = App_MapTempToDuty(tempC );
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
-            App_UpdateDisplay(tempCentiC, duty, 0U);
+            App_UpdateDisplay(tempC , duty, 0U);
             return APP_STATE_COOLING;       /* transition */
         }
 
@@ -89,22 +88,22 @@ static AppSm_State App_HandleIdle(AppSm_Event evt, uint16 tempCentiC)
     }
 }
 
-static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempCentiC)
+static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempC )
 {
     switch (evt)
     {
         case APP_EVT_TEMP_BELOW_25:
             /* Output: fan OFF, back to idle */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
-            App_UpdateDisplay(tempCentiC, 0U, 0U);
+            App_UpdateDisplay(tempC , 0U, 0U);
             return APP_STATE_IDLE;          /* transition */
 
         case APP_EVT_TEMP_25_TO_40:
         {
             /* Output: recalculate duty, update LCD */
-            uint8 duty = App_MapTempToDuty(tempCentiC);
+            uint8 duty = App_MapTempToDuty(tempC );
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
-            App_UpdateDisplay(tempCentiC, duty, 0U);
+            App_UpdateDisplay(tempC , duty, 0U);
             return APP_STATE_COOLING;       /* stay */
         }
 
@@ -112,7 +111,7 @@ static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempCentiC)
             /* Output: 100% PWM, alarm LED on, OVERHEAT on LCD */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 100U);
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 1U);
-            App_UpdateDisplay(tempCentiC, 100U, 1U);
+            App_UpdateDisplay(tempC , 100U, 1U);
             return APP_STATE_OVERHEAT;      /* transition */
 
         default:
@@ -120,7 +119,7 @@ static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempCentiC)
     }
 }
 
-static AppSm_State App_HandleOverheat(AppSm_Event evt, uint16 tempCentiC)
+static AppSm_State App_HandleOverheat(AppSm_Event evt, uint16 tempC )
 {
     switch (evt)
     {
@@ -128,17 +127,17 @@ static AppSm_State App_HandleOverheat(AppSm_Event evt, uint16 tempCentiC)
             /* Output: stay locked at 100%, keep alarm */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 100U);
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 1U);
-            App_UpdateDisplay(tempCentiC, 100U, 1U);
+            App_UpdateDisplay(tempC , 100U, 1U);
             return APP_STATE_OVERHEAT;      /* stay */
 
         case APP_EVT_TEMP_BELOW_25:
         case APP_EVT_TEMP_25_TO_40:
         {
             /* Output: clear alarm, resume normal fan */
-            uint8 duty = App_MapTempToDuty(tempCentiC);
+            uint8 duty = App_MapTempToDuty(tempC );
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 0U);
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
-            App_UpdateDisplay(tempCentiC, duty, 0U);
+            App_UpdateDisplay(tempC , duty, 0U);
             return APP_STATE_COOLING;       /* transition */
         }
 
@@ -160,22 +159,22 @@ void AppSm_Init(void)
     gCurrentState = APP_STATE_IDLE;
 }
 
-void AppSm_Process(uint16 tempCentiC)
+void AppSm_Process(uint16 tempC )
 {
-    AppSm_Event evt = App_ClassifyTemp(tempCentiC);
+    AppSm_Event evt = App_ClassifyTemp(tempC );
 
     switch (gCurrentState)
     {
         case APP_STATE_IDLE:
-            gCurrentState = App_HandleIdle(evt, tempCentiC);
+            gCurrentState = App_HandleIdle(evt, tempC );
             break;
 
         case APP_STATE_COOLING:
-            gCurrentState = App_HandleCooling(evt, tempCentiC);
+            gCurrentState = App_HandleCooling(evt, tempC );
             break;
 
         case APP_STATE_OVERHEAT:
-            gCurrentState = App_HandleOverheat(evt, tempCentiC);
+            gCurrentState = App_HandleOverheat(evt, tempC );
             break;
 
         default:

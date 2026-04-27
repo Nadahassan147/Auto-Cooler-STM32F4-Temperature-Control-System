@@ -28,7 +28,7 @@ typedef enum
 
 /* ── Public API ── */
 void         AppSm_Init   (void);
-void         AppSm_Process(uint16 tempCentiC);   /* call on every new ADC sample */
+void         AppSm_Process(uint16 tempC );   /* call on every new ADC sample */
 AppSm_State  AppSm_GetState(void);
 
 #endif /* APP_SM_H */
