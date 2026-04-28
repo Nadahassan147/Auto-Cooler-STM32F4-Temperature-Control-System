@@ -119,5 +119,7 @@ void Adc_ScanChannelGroup(uint16 *Results, uint8 NumChannels);
  */
 void Adc_ScanChannelGroupAsync(uint16 *Results, uint8 NumChannels,
                             AdcMultiChannelCallback Callback);
+                    
+void Adc_ReenableInterrupt(void);
 
 #endif /* ADC_H */

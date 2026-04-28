@@ -35,14 +35,15 @@ static void Adc_SetSampleTime(uint8 Channel)
     if (Channel < 10)
     {
         ADC1->SMPR2 &= ~(0x07UL << (Channel * 3));
-        ADC1->SMPR2 |= ((uint32)SMPR_84_CYCLES << (Channel * 3));
+        ADC1->SMPR2 |= ((uint32)SMPR_84_CYCLES << (Channel * 3));  // ← change SMPR_84_CYCLES to 0x07UL
     }
     else
     {
         ADC1->SMPR1 &= ~(0x07UL << ((Channel - 10) * 3));
-        ADC1->SMPR1 |= (SMPR_84_CYCLES << ((Channel - 10) * 3));
+        ADC1->SMPR1 |= (SMPR_84_CYCLES << ((Channel - 10) * 3));   // ← same here
     }
 }
+
 
 /* ------------------------------------------------------------------ */
 /*  Helper: set a channel into the regular sequence at position index */
@@ -244,8 +245,8 @@ void ADC_IRQHandler(void)
                 }
                 if (Adc_AsyncIndex >= Adc_AsyncTotal)
                 {
-                    // CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
-                    // ADC1->SR = 0;
+                    CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
+                    ADC1->SR = 0;
                     if (Adc_AsyncCallback != NULL)
                     {
                         Adc_AsyncCallback(Adc_AsyncBuf, Adc_AsyncTotal);
@@ -261,7 +262,7 @@ void ADC_IRQHandler(void)
                 /*  Single-channel async mode  */
                 uint16 result = (uint16)(ADC1->DR & 0xFFFFU);
 
-                // CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
+                CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
                 ADC1->SR = 0;
 
                 Adc_SingleCallback(result);
@@ -273,4 +274,10 @@ void ADC_IRQHandler(void)
             ADC1->SR = 0;
         }
     }
+}
+
+void Adc_ReenableInterrupt(void)
+{
+    ADC1->SR = 0;
+    SET_BIT(ADC1->CR1, CR1_EOCIE);
 }
