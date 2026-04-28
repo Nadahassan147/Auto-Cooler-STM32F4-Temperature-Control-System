@@ -3,16 +3,13 @@
  */
 
 #include "AppSm.h"
-#include "../Pwm/Pwm.h"
-#include "../Timer/Timer.h"
-#include "../Lcd1602/Lcd1602.h"
-#include "../Gpio/Gpio.h"
+#include "Pwm.h"
+#include "Timer.h"
+#include "Lcd1602.h"
+#include "Gpio.h"
 
 #include <stdio.h>
 
-/* ── Alarm LED pin (example: PB5) ── */
-#define ALARM_LED_PORT   GPIO_B
-#define ALARM_LED_PIN    5U
 
 /* ── Static state ── */
 static AppSm_State gCurrentState = APP_STATE_IDLE;
@@ -21,11 +18,11 @@ static AppSm_State gCurrentState = APP_STATE_IDLE;
  *  Internal helpers
  * ────────────────────────────────────────── */
 
-static uint8 App_MapTempToDuty(uint16 tempC )
+static uint8 App_MapTempToDuty(uint16 tempC )        // increase fan duty (speed) in steps with temperature
 {
-    if (tempC  < 2500U) { return 0U;   }
-    if (tempC  < 3000U) { return 33U;  }
-    if (tempC  < 3500U) { return 66U;  }
+    if (tempC  < 25U)  { return 0U;   }
+    if (tempC  < 30U)  { return 33U;  }
+    if (tempC  < 35U)  { return 66U;  }
     return 100U;
 }
 

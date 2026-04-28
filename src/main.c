@@ -4,13 +4,13 @@
 
 #include <stdio.h>
 
-#include "../drivers/Adc/Adc.h"
-#include "../drivers/Gpio/Gpio.h"
-#include "../drivers/Lcd1602/Lcd1602.h"
-#include "../drivers/Pwm/Pwm.h"
-#include "../drivers/Rcc/Rcc.h"
-#include "../drivers/Timer/Timer.h"
-#include "../AppSm/AppSm.h"   
+#include "Adc.h"
+#include "Gpio.h"
+#include "Lcd1602.h"
+#include "Pwm.h"
+#include "Rcc.h"
+#include "Timer.h"
+#include "AppSm.h"
 
 static volatile uint16 gAdcSample = 0U;
 static volatile uint8 gNewSampleReady = 0U;
@@ -35,14 +35,14 @@ static void App_ConfigPins(void)
     Gpio_SetAltFunction(GPIO_A, 6U, 2U);    // AF2 for TIM3_CH1 PIN6
 
     /* LCD pins on GPIOB */
-    Gpio_Init(GPIO_B, 0U, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* RS */
-    Gpio_Init(GPIO_B, 1U, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* EN */
-    Gpio_Init(GPIO_B, 2U, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* D4 */
-    Gpio_Init(GPIO_B, 10U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D5 */
-    Gpio_Init(GPIO_B, 12U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D6 */
-    Gpio_Init(GPIO_B, 13U, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D7 */
+    Gpio_Init(GPIO_D, LCD_RS_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* RS */
+    Gpio_Init(GPIO_D, LCD_EN_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* EN */
+    Gpio_Init(GPIO_D, LCD_D4_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL);  /* D4 */
+    Gpio_Init(GPIO_D, LCD_D5_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D5 */
+    Gpio_Init(GPIO_D, LCD_D6_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D6 */
+    Gpio_Init(GPIO_D, LCD_D7_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL); /* D7 */
 
-    Gpio_Init(GPIO_B, 5U, GPIO_OUTPUT, GPIO_PUSH_PULL); 
+    Gpio_Init(GPIO_D, ALARM_LED_PIN, GPIO_OUTPUT, GPIO_PUSH_PULL); 
 }
 
 static uint16 App_ConvertAdcToTempC (uint16 adc)
@@ -51,13 +51,6 @@ static uint16 App_ConvertAdcToTempC (uint16 adc)
     return (uint16)(((uint32)adc * 3300UL) / 40960UL);
 }
 
-static uint8 App_MapTempToDuty(uint16 tempC )          // increase fan duty (speed) in steps with temperature
-{
-    if (tempC  < 25U)  { return 0U;   }
-    if (tempC  < 30U)  { return 33U;  }
-    if (tempC  < 35U)  { return 66U;  }
-    return 100U;
-}
 
 static void App_OnAdcSample(uint16 sample)
 {
@@ -97,4 +90,23 @@ int main(void)
     }
 
     return 0;
+}
+
+/* Stub for embedded systems without dynamic memory heap */
+extern char end; /* Defined by the linker */
+
+char *heap_end = 0;
+
+/* sbrk - Increment the data segment pointer */
+caddr_t _sbrk(int increment)
+{
+    char *prev_heap_end = heap_end;
+
+    if (heap_end == 0) {
+        heap_end = &end;
+    }
+
+    heap_end += increment;
+
+    return (caddr_t)prev_heap_end;
 }

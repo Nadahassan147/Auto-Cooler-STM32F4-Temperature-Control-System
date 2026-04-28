@@ -10,6 +10,11 @@
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
 
+/* ── Alarm LED pin (example: PB5) ── */
+#define ALARM_LED_PORT   GPIO_D
+#define ALARM_LED_PIN    8U
+
+
 /* ── States ── */
 typedef enum
 {

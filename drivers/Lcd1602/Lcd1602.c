@@ -2,14 +2,6 @@
 
 #include "../Gpio/Gpio.h"
 
-#define LCD_PORT GPIO_B
-
-#define LCD_RS_PIN  0U
-#define LCD_EN_PIN  1U
-#define LCD_D4_PIN  2U
-#define LCD_D5_PIN  10U
-#define LCD_D6_PIN  12U
-#define LCD_D7_PIN  13U
 
 static char LcdShadow[2][16];
 

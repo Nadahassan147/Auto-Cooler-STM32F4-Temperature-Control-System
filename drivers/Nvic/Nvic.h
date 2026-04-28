@@ -63,7 +63,7 @@ typedef enum
     IRQ_SPI4 = 84
 } NvicIrqNum;
 
-void Nvic_EnableIrq(uint8 IrqNum);
-void Nvic_DisableIrq(uint8 IrqNum);
+void Nvic_EnableIrq(NvicIrqNum IrqNum);
+void Nvic_DisableIrq(NvicIrqNum IrqNum);
 
 #endif /* NVIC_H */
