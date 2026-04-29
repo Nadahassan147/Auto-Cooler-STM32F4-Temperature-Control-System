@@ -1,8 +1,6 @@
 /*
  * main.c
  */
-
-#include <stdio.h>
 #include <sys/types.h>
 
 #include "Adc.h"
@@ -98,16 +96,4 @@ int main(void)
     }
 
     return 0;
-}
-
-/* ── Newlib heap stub ── */
-extern char  end;
-char        *heap_end = 0;
-
-caddr_t _sbrk(int increment)
-{
-    char *prev_heap_end = heap_end;
-    if (heap_end == 0) { heap_end = &end; }
-    heap_end += increment;
-    return (caddr_t)prev_heap_end;
 }

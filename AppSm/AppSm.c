@@ -8,9 +8,6 @@
 #include "Lcd1602.h"
 #include "Gpio.h"
 
-#include <stdio.h>
-
-
 /* ── Static state ── */
 static AppSm_State gCurrentState = APP_STATE_IDLE;
 
@@ -26,25 +23,42 @@ static uint8 App_MapTempToDuty(uint16 tempTenthC )        // increase fan duty (
     return 100U;
 }
 
-static void App_UpdateDisplay(uint16 tempTenthC , uint8 duty, uint8 overheat)
+static void App_UpdateDisplay(uint16 tempTenthC, uint8 duty, uint8 overheat)
 {
     char line1[17];
     char line2[17];
-    uint16 whole = (uint16)(tempTenthC / 10U);
-    uint16 frac = (uint16)(tempTenthC % 10U);
+    uint8 whole = (uint8)(tempTenthC / 10U);
+    uint8 frac  = (uint8)(tempTenthC % 10U);
 
-    (void)snprintf(line1, sizeof(line1), "Temp: %2u.%u%cC",
-                (unsigned int)whole,
-                (unsigned int)frac,
-                (char)0xDF);
+    /* "Temp: XX.X C" */
+    line1[0]  = 'T'; line1[1]  = 'e'; line1[2]  = 'm';
+    line1[3]  = 'p'; line1[4]  = ':'; line1[5]  = ' ';
+    line1[6]  = (char)('0' + whole / 10);
+    line1[7]  = (char)('0' + whole % 10);
+    line1[8]  = '.';
+    line1[9]  = (char)('0' + frac);
+    line1[10] = (char)0xDF;   /* degree symbol */
+    line1[11] = 'C';
+    line1[12] = '\0';
 
     if (overheat)
     {
-        (void)snprintf(line2, sizeof(line2), "!! OVERHEAT !!");
+        line2[0]='!'; line2[1]='!'; line2[2]=' ';
+        line2[3]='O'; line2[4]='V'; line2[5]='E';
+        line2[6]='R'; line2[7]='H'; line2[8]='E';
+        line2[9]='A'; line2[10]='T'; line2[11]=' ';
+        line2[12]='!'; line2[13]='!'; line2[14]='\0';
     }
     else
     {
-        (void)snprintf(line2, sizeof(line2), "Fan: %3u%%", (unsigned int)duty);
+        /* "Fan: XXX%" */
+        line2[0]='F'; line2[1]='a'; line2[2]='n';
+        line2[3]=':'; line2[4]=' ';
+        line2[5] = (char)('0' + duty / 100);
+        line2[6] = (char)('0' + (duty % 100) / 10);
+        line2[7] = (char)('0' + duty % 10);
+        line2[8] = '%';
+        line2[9] = '\0';
     }
 
     Lcd1602_WriteLine(0U, line1);
