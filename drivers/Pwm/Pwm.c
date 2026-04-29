@@ -56,28 +56,16 @@ void Pwm_Init(uint8 TimerId, uint8 Channel, uint16 Prescaler, uint16 AutoReload)
  *  CCR = (DutyPercent * ARR) / 100
  */
 void Pwm_SetDutyPercent(uint8 TimerId, uint8 Channel, uint8 DutyPercent) {
-    TimerType *timer  = (TimerType *)Pwm_BaseAddresses[TimerId - TIMER2];
+    TimerType *timer = (TimerType *)Pwm_BaseAddresses[TimerId - TIMER2];
 
-    if (DutyPercent > 100) {
-        DutyPercent = 100;
-    }
+    if (DutyPercent > 100) { DutyPercent = 100; }
 
     uint32 arr = timer->ARR;
 
-    /* If requested 0%%, disable the channel output to guarantee the fan is off
-     * regardless of pin polarity or driver wiring. For any non-zero duty,
-     * enable the channel and set CCR proportionally. This is robust against
-     * active-low/high hardware differences. */
-    if (DutyPercent == 0U) {
-        /* clear CCxE to disable output */
-        CLEAR_BIT(timer->CCER, (Channel - 1) * 4);
-        CCR_REG(timer, Channel) = 0U;
-    } else {
-        /* ensure channel output is enabled */
-        SET_BIT(timer->CCER, (Channel - 1) * 4);
-        uint32 ccr = ((uint32)DutyPercent * arr) / 100UL;
-        CCR_REG(timer, Channel) = ccr;
-    }
+    SET_BIT(timer->CCER, (Channel - 1) * 4);
+
+    uint32 ccr = ((uint32)DutyPercent * arr) / 100UL;
+    CCR_REG(timer, Channel) = ccr;
 }
 
 void Pwm_Start(uint8 TimerId, uint8 Channel) {

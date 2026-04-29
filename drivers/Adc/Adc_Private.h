@@ -39,9 +39,11 @@ typedef enum {
 } Adc_AsyncStateType;
 
 #define ADC1_BASE_ADDR          0x40012000UL
+#define ADC_COMMON_BASE_ADDR    0x40012300UL
+
 
 /* ADC Common register (shared, only ADC1 on STM32F401) */
-#define ADC_CCR     (*(volatile uint32 *)(ADC1_BASE_ADDR + 0x04UL))
+#define ADC_CCR     (*(volatile uint32 *)(ADC_COMMON_BASE_ADDR + 0x04UL))
 
 /*  SR bit positions  */
 #define SR_AWD           0U     /* Analog watchdog flag                   */

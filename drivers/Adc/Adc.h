@@ -80,12 +80,6 @@ void Adc_ConfigSingleChannel_Continuous(uint8 Channel);
 uint16 Adc_ReadSingleChannel(void);
 
 /**
- * @brief  Read single conversion with timeout.
- * @param  timeout  Maximum poll iterations before giving up.
- * @return conversion result or 0xFFFF on timeout
- */
-uint16 Adc_ReadSingleChannelTimeout(uint32 timeout);
-/**
  * @brief  (Asynchronous) Trigger one conversion and return result via callback.
  *         
  * @param  Callback  Function called when conversion is ready (from ISR)
@@ -126,6 +120,5 @@ void Adc_ScanChannelGroup(uint16 *Results, uint8 NumChannels);
 void Adc_ScanChannelGroupAsync(uint16 *Results, uint8 NumChannels,
                             AdcMultiChannelCallback Callback);
                     
-void Adc_ReenableInterrupt(void);
 
 #endif /* ADC_H */

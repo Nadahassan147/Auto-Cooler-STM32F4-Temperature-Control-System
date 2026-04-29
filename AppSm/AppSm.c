@@ -222,8 +222,3 @@ void AppSm_Process(uint16 tempC )
             break;
     }
 }
-
-AppSm_State AppSm_GetState(void)
-{
-    return gCurrentState;
-}
