@@ -64,8 +64,16 @@ void Pwm_SetDutyPercent(uint8 TimerId, uint8 Channel, uint8 DutyPercent) {
 
     SET_BIT(timer->CCER, (Channel - 1) * 4);
 
-    uint32 ccr = ((uint32)DutyPercent * arr) / 100UL;
-    CCR_REG(timer, Channel) = ccr;
+    if (DutyPercent >= 100U)
+    {
+        /* For PWM mode 1, CCR > ARR yields a solid HIGH output. */
+        CCR_REG(timer, Channel) = arr + 1U;
+    }
+    else
+    {
+        uint32 ccr = ((uint32)DutyPercent * arr) / 100UL;
+        CCR_REG(timer, Channel) = ccr;
+    }
 }
 
 void Pwm_Start(uint8 TimerId, uint8 Channel) {

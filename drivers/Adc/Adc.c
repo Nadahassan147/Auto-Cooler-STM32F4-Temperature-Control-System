@@ -261,10 +261,11 @@ void ADC_IRQHandler(void)
                 /*  Single-channel async mode  */
                 uint16 result = (uint16)(ADC1->DR & 0xFFFFU);
 
-                CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
                 ADC1->SR = 0;
-
                 Adc_SingleCallback(result);
+                /* One-shot: re-arm EOC interrupt and start next conversion */
+                SET_BIT(ADC1->CR1, CR1_EOCIE);
+                Adc_StartConversion();
             }
         }
         else

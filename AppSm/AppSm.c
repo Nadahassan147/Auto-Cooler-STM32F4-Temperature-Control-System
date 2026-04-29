@@ -30,11 +30,11 @@ static void App_UpdateDisplay(uint16 tempTenthC, uint8 duty, uint8 overheat)
     uint8 whole = (uint8)(tempTenthC / 10U);
     uint8 frac  = (uint8)(tempTenthC % 10U);
 
-    /* "Temp: XX.X C" */
+    /* "Temp: XX.X C" (suppress leading zero for <10C) */
     line1[0]  = 'T'; line1[1]  = 'e'; line1[2]  = 'm';
     line1[3]  = 'p'; line1[4]  = ':'; line1[5]  = ' ';
-    line1[6]  = (char)('0' + whole / 10);
-    line1[7]  = (char)('0' + whole % 10);
+    line1[6]  = (whole >= 10U) ? (char)('0' + (whole / 10U)) : ' ';
+    line1[7]  = (char)('0' + (whole % 10U));
     line1[8]  = '.';
     line1[9]  = (char)('0' + frac);
     line1[10] = (char)0xDF;   /* degree symbol */
@@ -51,12 +51,12 @@ static void App_UpdateDisplay(uint16 tempTenthC, uint8 duty, uint8 overheat)
     }
     else
     {
-        /* "Fan: XXX%" */
+        /* "Fan: XXX%" (avoid leading zeroes) */
         line2[0]='F'; line2[1]='a'; line2[2]='n';
         line2[3]=':'; line2[4]=' ';
-        line2[5] = (char)('0' + duty / 100);
-        line2[6] = (char)('0' + (duty % 100) / 10);
-        line2[7] = (char)('0' + duty % 10);
+        line2[5] = (duty >= 100U) ? (char)('0' + (duty / 100U)) : ' ';
+        line2[6] = (duty >= 10U) ? (char)('0' + ((duty % 100U) / 10U)) : ' ';
+        line2[7] = (char)('0' + (duty % 10U));
         line2[8] = '%';
         line2[9] = '\0';
     }
@@ -152,6 +152,7 @@ static AppSm_State App_HandleOverheat(AppSm_Event evt, uint16 tempTenthC )
         case APP_EVT_TEMP_ABOVE_40:
             /* Output: stay locked at 100%, keep alarm */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 100U);
+            Pwm_Start(TIMER3, PWM_CHANNEL_1);
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 1U);
             App_UpdateDisplay(tempTenthC , 100U, 1U);
             return APP_STATE_OVERHEAT;      /* stay */

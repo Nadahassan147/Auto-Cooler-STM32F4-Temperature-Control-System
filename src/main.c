@@ -65,9 +65,9 @@ int main(void)
 
     Lcd1602_Init();
     Lcd1602_WriteLine(0U, "Temp: --.-");
-    Lcd1602_WriteLine(1U, "Fan:   0%");
+    Lcd1602_WriteLine(1U, "Fan:   %");
 
-    Pwm_Init(TIMER3, PWM_CHANNEL_1, 15U, 49U);
+    Pwm_Init(TIMER3, PWM_CHANNEL_1, 1599U, 49U);
     Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
     Pwm_Start(TIMER3, PWM_CHANNEL_1);
 
@@ -78,6 +78,7 @@ int main(void)
     /* Kick off the first conversion */
     Adc_ReadSingleChannelAsync(App_AdcCallback);
     Adc_StartConversion();
+    
 
     while (1)
     {
@@ -87,11 +88,6 @@ int main(void)
 
             uint16 tempTenth = App_ConvertAdcToTempC(App_RawAdc);
             AppSm_Process(tempTenth);
-
-            /* Wait 100 ms then schedule the next one-shot conversion */
-            Timer_DelayMs(TIMER2, 100U);
-            Adc_ReadSingleChannelAsync(App_AdcCallback);
-            Adc_StartConversion();
         }
     }
 
