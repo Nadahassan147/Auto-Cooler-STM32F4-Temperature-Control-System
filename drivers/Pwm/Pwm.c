@@ -82,18 +82,11 @@ void Pwm_SetDutyPercent(uint8 TimerId, uint8 Channel, uint8 DutyPercent) {
 
 void Pwm_Start(uint8 TimerId, uint8 Channel) {
     TimerType *tim = (TimerType *)Pwm_BaseAddresses[TimerId - TIMER2];
-
-    /* Make sure channel output is enabled */
-    SET_BIT(tim->CCER, (Channel - 1) * 4);
-    /* Start the counter */
-    SET_BIT(tim->CR1, CR1_CEN);
+    SET_BIT(tim->CR1, CR1_CEN);   // counter only, don't touch CCER
 }
-
 void Pwm_Stop(uint8 TimerId, uint8 Channel) {
-    TimerType *tim = ( TimerType *)Pwm_BaseAddresses[TimerId - TIMER2];
-
-    /* Disable channel output */
-    CLEAR_BIT(tim->CCER, (Channel - 1) * 4);
-
-    CLEAR_BIT(tim->CR1, CR1_CEN);
+    TimerType *tim = (TimerType *)Pwm_BaseAddresses[TimerId - TIMER2];
+    CLEAR_BIT(tim->CCER, (Channel - 1) * 4);   // disable channel output
+    CLEAR_BIT(tim->CR1, CR1_CEN);              // stop the timer too
+    CCR_REG(tim, Channel) = 0U;                 // zero CCR
 }

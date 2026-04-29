@@ -84,21 +84,24 @@ static AppSm_State App_HandleIdle(AppSm_Event evt, uint16 tempTenthC )
         case APP_EVT_TEMP_BELOW_25:
             /* Output: fan OFF, show temp */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
+            Pwm_Stop(TIMER3, PWM_CHANNEL_1);
             App_UpdateDisplay(tempTenthC , 0U, 0U);
             return APP_STATE_IDLE;          /* stay */
 
         case APP_EVT_TEMP_25_TO_40:
         {
-            /* Output: start fan, show temp+duty */
-            uint8 duty = App_MapTempToDuty(tempTenthC );
+            uint8 duty = App_MapTempToDuty(tempTenthC);
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
-            App_UpdateDisplay(tempTenthC , duty, 0U);
-            return APP_STATE_COOLING;       /* transition */
+            Pwm_Start(TIMER3, PWM_CHANNEL_1);
+            App_UpdateDisplay(tempTenthC, duty, 0U);
+            return APP_STATE_COOLING;
         }
+        
 
         case APP_EVT_TEMP_ABOVE_40:
             /* Output: full fan, overheat warning */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 100U);
+            Pwm_Start(TIMER3, PWM_CHANNEL_1);
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 1U);
             App_UpdateDisplay(tempTenthC , 100U, 1U);
             return APP_STATE_OVERHEAT;
@@ -115,6 +118,7 @@ static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempTenthC )
         case APP_EVT_TEMP_BELOW_25:
             /* Output: fan OFF, back to idle */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);
+            Pwm_Stop(TIMER3, PWM_CHANNEL_1);
             App_UpdateDisplay(tempTenthC , 0U, 0U);
             return APP_STATE_IDLE;          /* transition */
 
@@ -123,6 +127,7 @@ static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempTenthC )
             /* Output: recalculate duty, update LCD */
             uint8 duty = App_MapTempToDuty(tempTenthC );
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
+            if (duty > 0U) Pwm_Start(TIMER3, PWM_CHANNEL_1);
             App_UpdateDisplay(tempTenthC , duty, 0U);
             return APP_STATE_COOLING;       /* stay */
         }
@@ -130,6 +135,7 @@ static AppSm_State App_HandleCooling(AppSm_Event evt, uint16 tempTenthC )
         case APP_EVT_TEMP_ABOVE_40:
             /* Output: 100% PWM, alarm LED on, OVERHEAT on LCD */
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 100U);
+            Pwm_Start(TIMER3, PWM_CHANNEL_1);
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 1U);
             App_UpdateDisplay(tempTenthC , 100U, 1U);
             return APP_STATE_OVERHEAT;      /* transition */
@@ -157,6 +163,7 @@ static AppSm_State App_HandleOverheat(AppSm_Event evt, uint16 tempTenthC )
             uint8 duty = App_MapTempToDuty(tempTenthC );
             Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 0U);
             Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, duty);
+            if (duty > 0U) Pwm_Start(TIMER3, PWM_CHANNEL_1);
             App_UpdateDisplay(tempTenthC , duty, 0U);
             return APP_STATE_COOLING;       /* transition */
         }
@@ -181,6 +188,19 @@ void AppSm_Init(void)
 
 void AppSm_Process(uint16 tempC )
 {
+    /* Immediate safety: if temperature is below 25.0°C, force fan OFF
+     * and return to IDLE state. This prevents the fan from sticking on
+     * after a transient overheat or sensor noise. */
+    if (tempC < 250U)
+    {
+        Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);  // clears CCxE
+        Pwm_Stop(TIMER3, PWM_CHANNEL_1);                 // also zeros CCR
+        Gpio_WritePin(ALARM_LED_PORT, ALARM_LED_PIN, 0U);
+        App_UpdateDisplay(tempC, 0U, 0U);
+        gCurrentState = APP_STATE_IDLE;
+        return;
+    }
+
     AppSm_Event evt = App_ClassifyTemp(tempC );
 
     switch (gCurrentState)

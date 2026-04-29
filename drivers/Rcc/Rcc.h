@@ -22,6 +22,8 @@
 #define RCC_APB1_TIM3EN_BIT 1U
 /* TIM2 enable bit (APB1ENR bit 0) */
 #define RCC_APB1_TIM2EN_BIT 0U
+/* TIM5 enable bit (APB1ENR bit 3) */
+#define RCC_APB1_TIM5EN_BIT 3U
 
 #define RCC_APB2_ADC1EN_BIT 8U
 

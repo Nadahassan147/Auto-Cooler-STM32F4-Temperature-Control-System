@@ -7,6 +7,10 @@
 #include "Bit_Math.h"
 #include "Nvic.h"
 
+#include "Std_Types.h"
+
+extern uint32 SystemCoreClock;
+
 #define NUM_OF_TIMERS 4U
 
 static uint32 Timer_BaseAddresses[NUM_OF_TIMERS] = {TIM2_BASE_ADDR, TIM3_BASE_ADDR, TIM4_BASE_ADDR, TIM5_BASE_ADDR};
@@ -15,6 +19,18 @@ static uint32 Timer_BaseAddresses[NUM_OF_TIMERS] = {TIM2_BASE_ADDR, TIM3_BASE_AD
 static uint8 Timer_NvicIrq[NUM_OF_TIMERS] = {28, 29, 30, 50};
 
 static TimerCallback Timer_Callbacks[NUM_OF_TIMERS] = {0};
+
+static void Timer_ConfigOnePulseDelay(TimerType *timer, uint32 delayTicks)
+{
+    timer->CR1 = 0;
+    timer->PSC = (uint16)((SystemCoreClock / 1000000UL) - 1UL);
+    timer->ARR = (uint16)(delayTicks - 1UL);
+    timer->CNT = 0;
+
+    SET_BIT(timer->EGR, EGR_UG);
+    timer->SR = 0;
+    SET_BIT(timer->CR1, CR1_OPM);
+}
 
 static TimerType *Timer_GetPeripheral(uint8 TimerId) {
     return (TimerType *) Timer_BaseAddresses[TimerId - TIMER2];
@@ -76,20 +92,28 @@ void Timer_DelayMsAsync(uint8 TimerId, uint32 DelayMs, TimerCallback Callback) {
 
     Timer_Callbacks[index] = Callback;
 
-    timer->CR1 = 0; // Stop & reset
-    timer->PSC = 15999U / 3;
-    timer->ARR = (uint16) (DelayMs - 1);
-    timer->CNT = 0;
-
-    SET_BIT(timer->EGR, EGR_UG); // Load shadow registers
-    timer->SR = 0; // Clear UIF caused by UG
-
-    SET_BIT(timer->CR1, CR1_OPM); // One-pulse mode
+    Timer_ConfigOnePulseDelay(timer, DelayMs * 1000UL);
 
     SET_BIT(timer->DIER, DIER_UIE); // Enable update interrupt
     Nvic_EnableIrq(irqNum);
 
     SET_BIT(timer->CR1, CR1_CEN); // Start counting
+}
+
+void Timer_DelayUsAsync(uint8 TimerId, uint32 DelayUs, TimerCallback Callback)
+{
+    TimerType *timer = (TimerType *)Timer_BaseAddresses[TimerId - TIMER2];
+    uint8 index = TimerId - TIMER2;
+    uint8 irqNum = Timer_NvicIrq[index];
+
+    Timer_Callbacks[index] = Callback;
+
+    Timer_ConfigOnePulseDelay(timer, DelayUs);
+
+    SET_BIT(timer->DIER, DIER_UIE);
+    Nvic_EnableIrq(irqNum);
+
+    SET_BIT(timer->CR1, CR1_CEN);
 }
 
 /**
