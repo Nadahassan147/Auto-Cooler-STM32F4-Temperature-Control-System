@@ -7,15 +7,11 @@
 
 #include "Adc.h"
 #include "Gpio.h"
-#include "Adc.h"
 #include "Lcd1602.h"
 #include "Pwm.h"
 #include "Rcc.h"
 #include "Timer.h"
 #include "AppSm.h"
-
-static volatile uint16 gAdcSample = 0U;
-static volatile uint8 gNewSampleReady = 0U;
 
 static void App_EnablePeripherals(void)
 {
@@ -24,6 +20,8 @@ static void App_EnablePeripherals(void)
 
     Rcc_EnableClock(RCC_BUS_APB2, RCC_APB2_ADC1EN_BIT);
     Rcc_EnableClock(RCC_BUS_APB1, RCC_APB1_TIM3EN_BIT);
+    /* Needed for Timer_DelayMs(TIMER2, ...) used for heartbeat/delays */
+    Rcc_EnableClock(RCC_BUS_APB1, RCC_APB1_TIM2EN_BIT);
 }
 
 static void App_ConfigPins(void)
@@ -48,21 +46,10 @@ static void App_ConfigPins(void)
 
 static uint16 App_ConvertAdcToTempC (uint16 adc)
 {
-    /* LM35: 10mV/degC, ADC ref 3.3V, 12-bit full-scale 4096 */
-    // return (uint16)(((uint32)adc * 3300UL) / 40960UL);
-    return (uint16)(((uint32)adc * 330UL) / 4095UL);
+    /* LM35: 10mV/°C, ADC ref 3.3V, 12-bit full-scale 4095.
+       Return tenths of a degree C (e.g. 253 = 25.3°C). */
+    return (uint16)(((uint32)adc * 3300UL) / 4095UL);
 }
-
-
-static void App_OnAdcSample(uint16 sample)
-{
-    if (gNewSampleReady == 0U)   // ← only store if main has consumed last one
-    {
-        gAdcSample = sample;
-        gNewSampleReady = 1U;
-    }
-}
-
 
 int main(void)
 {
@@ -77,23 +64,26 @@ int main(void)
     Pwm_SetDutyPercent(TIMER3, PWM_CHANNEL_1, 0U);       // start with fan off
     Pwm_Start(TIMER3, PWM_CHANNEL_1);
 
-
     Adc_Init(ADC_RES_12BIT);
-    Adc_ConfigSingleChannel_Continuous(ADC_CHANNEL_0);
-    Adc_ReadSingleChannelAsync(App_OnAdcSample);
-    Adc_StartConversion();
+    Adc_ConfigSingleChannel_OneShot(ADC_CHANNEL_0);
 
     AppSm_Init();
 
     while(1)
     {
-        if (gNewSampleReady != 0U)
+        uint16 raw;
+        uint16 tempTenth;
+
+        Adc_StartConversion();
+        raw = Adc_ReadSingleChannelTimeout(1000000UL);
+
+        if (raw != 0xFFFFU)
         {
-            gNewSampleReady = 0U;
-            uint16 tempC = App_ConvertAdcToTempC(gAdcSample);
-            AppSm_Process(tempC);
-            Adc_ReenableInterrupt();  // ← add this
+            tempTenth = App_ConvertAdcToTempC(raw);
+            AppSm_Process(tempTenth);
         }
+
+        Timer_DelayMs(TIMER2, 100U);
     }
 
     return 0;

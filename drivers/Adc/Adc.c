@@ -79,6 +79,14 @@ void Adc_Init(uint8 Resolution)
 void Adc_StartConversion(void)
 {
     ADC1->SR = 0;
+    SET_BIT(ADC1->CR2, CR2_ADON);
+
+    /* Small settle time after re-enabling ADC before triggering SWSTART */
+    for (volatile uint32 i = 0U; i < 200U; i++)
+    {
+        __asm volatile ("nop");
+    }
+
     SET_BIT(ADC1->CR2, CR2_SWSTART);
 }
 
@@ -139,6 +147,20 @@ uint16 Adc_ReadSingleChannel(void)
     return (uint16)(ADC1->DR & 0xFFFFU);
 }
 
+uint16 Adc_ReadSingleChannelTimeout(uint32 timeout)
+{
+    uint32 t = 0UL;
+    while (!READ_BIT(ADC1->SR, SR_EOC) && (t++ < timeout))
+    {
+        /* poll with timeout */
+    }
+    if (t >= timeout)
+    {
+        return 0xFFFFU;
+    }
+    return (uint16)(ADC1->DR & 0xFFFFU);
+}
+
 void Adc_ReadSingleChannelAsync(AdcSingleChannelCallback Callback)
 {
     /* Clear scan-async state so ISR uses single path */
@@ -149,6 +171,11 @@ void Adc_ReadSingleChannelAsync(AdcSingleChannelCallback Callback)
     /* Store callback */
     Adc_SingleCallback = Callback;
     Adc_CurrentAsyncState = ADC_ASYNC_STATE_SINGLE;
+
+    /* Continuous single-channel conversions should raise EOC on every sample. */
+    SET_BIT(ADC1->CR2, CR2_CONT);
+    SET_BIT(ADC1->CR2, CR2_EOCS);
+    SET_BIT(ADC1->CR2, CR2_ADON);
 
     /* Enable EOC interrupt */
     SET_BIT(ADC1->CR1, CR1_EOCIE);
@@ -226,9 +253,6 @@ void Adc_ScanChannelGroupAsync(uint16* Results, uint8 NumChannels,
     SET_BIT(ADC1->CR2, CR2_ADON);
 }
 
-/* ------------------------------------------------------------------ */
-/*  ADC ISR — collects one result per EOC, calls back when done       */
-/* ------------------------------------------------------------------ */
 void ADC_IRQHandler(void)
 {
     if (READ_BIT(ADC1->SR, SR_EOC))
@@ -261,8 +285,6 @@ void ADC_IRQHandler(void)
             {
                 /*  Single-channel async mode  */
                 uint16 result = (uint16)(ADC1->DR & 0xFFFFU);
-
-                CLEAR_BIT(ADC1->CR1, CR1_EOCIE);
                 ADC1->SR = 0;
 
                 Adc_SingleCallback(result);

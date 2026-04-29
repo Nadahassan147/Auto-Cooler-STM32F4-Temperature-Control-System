@@ -80,6 +80,12 @@ void Adc_ConfigSingleChannel_Continuous(uint8 Channel);
 uint16 Adc_ReadSingleChannel(void);
 
 /**
+ * @brief  Read single conversion with timeout.
+ * @param  timeout  Maximum poll iterations before giving up.
+ * @return conversion result or 0xFFFF on timeout
+ */
+uint16 Adc_ReadSingleChannelTimeout(uint32 timeout);
+/**
  * @brief  (Asynchronous) Trigger one conversion and return result via callback.
  *         
  * @param  Callback  Function called when conversion is ready (from ISR)
