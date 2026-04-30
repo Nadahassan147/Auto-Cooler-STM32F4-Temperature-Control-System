@@ -1,25 +1,20 @@
 #include "Lcd1602.h"
 
 #include "../Gpio/Gpio.h"
-#include "../Rcc/Rcc.h"
-#include "../Timer/Timer.h"
 
 static char LcdShadow[2][16];
-static volatile uint8 LcdDelayDone = 0U;
 
-static void Lcd_OnDelayDone(void)
+static void Lcd_DelayCycles(volatile uint32 cycles)
 {
-    LcdDelayDone = 1U;
+    while (cycles-- != 0U)
+    {
+        __asm volatile ("nop");
+    }
 }
 
 static void Lcd_DelayUs(uint32 us)
 {
-    LcdDelayDone = 0U;
-    Timer_DelayUsAsync(TIMER5, us, Lcd_OnDelayDone);
-    while (LcdDelayDone == 0U)
-    {
-        /* busy wait on timer ISR */
-    }
+    Lcd_DelayCycles(us * 16U);
 }
 
 static void Lcd_DelayMs(uint32 ms)
@@ -78,8 +73,6 @@ static void Lcd_SetCursor(uint8 row, uint8 col)
 void Lcd1602_Init(void)
 {
     uint8 i;
-
-    Rcc_EnableClock(RCC_BUS_APB1, RCC_APB1_TIM5EN_BIT);
 
     for (i = 0U; i < 16U; i++)
     {

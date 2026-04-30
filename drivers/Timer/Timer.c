@@ -23,13 +23,13 @@ static TimerCallback Timer_Callbacks[NUM_OF_TIMERS] = {0};
 static void Timer_ConfigOnePulseDelay(TimerType *timer, uint32 delayTicks)
 {
     timer->CR1 = 0;
-    timer->PSC = (uint16)((SystemCoreClock / 1000000UL) - 1UL);
+    timer->PSC = (uint16)((SystemCoreClock / 1000000UL) - 1UL);     //microsecond tick
     timer->ARR = (uint16)(delayTicks - 1UL);
     timer->CNT = 0;
 
-    SET_BIT(timer->EGR, EGR_UG);
+    SET_BIT(timer->EGR, EGR_UG);    // Load shadow registers
     timer->SR = 0;
-    SET_BIT(timer->CR1, CR1_OPM);
+    SET_BIT(timer->CR1, CR1_OPM);   // One-pulse mode: counter stops when it reaches ARR and generates an update event (UIF=1)
 }
 
 static TimerType *Timer_GetPeripheral(uint8 TimerId) {
@@ -94,7 +94,7 @@ void Timer_DelayMsAsync(uint8 TimerId, uint32 DelayMs, TimerCallback Callback) {
 
     Timer_ConfigOnePulseDelay(timer, DelayMs * 1000UL);
 
-    SET_BIT(timer->DIER, DIER_UIE); // Enable update interrupt
+    SET_BIT(timer->DIER, DIER_UIE); // Enable update interrupt and enable its IRQ in NVIC by HW to allow the callback to be called when the timer expires
     Nvic_EnableIrq(irqNum);
 
     SET_BIT(timer->CR1, CR1_CEN); // Start counting
@@ -110,7 +110,7 @@ void Timer_DelayUsAsync(uint8 TimerId, uint32 DelayUs, TimerCallback Callback)
 
     Timer_ConfigOnePulseDelay(timer, DelayUs);
 
-    SET_BIT(timer->DIER, DIER_UIE);
+    SET_BIT(timer->DIER, DIER_UIE); // Enable update interrupt and enable its IRQ in NVIC by HW to allow the callback to be called when the timer expires
     Nvic_EnableIrq(irqNum);
 
     SET_BIT(timer->CR1, CR1_CEN);

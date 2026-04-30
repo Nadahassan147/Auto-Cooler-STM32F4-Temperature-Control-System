@@ -41,7 +41,7 @@ void Pwm_Init(uint8 TimerId, uint8 Channel, uint16 Prescaler, uint16 AutoReload)
     }
 
     /* Enable channel output in CCER (CCxE bit) */
-    SET_BIT(timer->CCER, (Channel - 1) * 4);
+    SET_BIT(timer->CCER, (Channel - 1) * 4);  
 
     CCR_REG(timer, Channel) = 0;
 
